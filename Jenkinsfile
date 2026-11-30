@@ -21,7 +21,7 @@ pipeline {
 
     environment {
         BACKEND_DIR    = 'backend'
-        IMAGE_NAME     = 'gestion-projets-backend'
+        DOCKER_REPO    = 'moezta/gestion-projets-backend'
         DOCKER_CRED_ID = 'dockerhub-credentials'
     }
 
@@ -66,7 +66,7 @@ pipeline {
         stage('Build image Docker') {
             steps {
                 dir("${BACKEND_DIR}") {
-                    sh "docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} ."
+                    sh "docker build -t ${DOCKER_REPO}:${BUILD_NUMBER} -t ${DOCKER_REPO}:latest ."
                 }
             }
         }
@@ -78,15 +78,13 @@ pipeline {
                     usernameVariable: 'DH_USER',
                     passwordVariable: 'DH_PASS'
                 )]) {
-                    sh '''
+                    sh """
                         set -e
-                        echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin
-                        docker tag ${IMAGE_NAME}:${BUILD_NUMBER} "$DH_USER/${IMAGE_NAME}:${BUILD_NUMBER}"
-                        docker tag ${IMAGE_NAME}:${BUILD_NUMBER} "$DH_USER/${IMAGE_NAME}:latest"
-                        docker push "$DH_USER/${IMAGE_NAME}:${BUILD_NUMBER}"
-                        docker push "$DH_USER/${IMAGE_NAME}:latest"
+                        echo "\$DH_PASS" | docker login -u "\$DH_USER" --password-stdin
+                        docker push ${DOCKER_REPO}:${BUILD_NUMBER}
+                        docker push ${DOCKER_REPO}:latest
                         docker logout
-                    '''
+                    """
                 }
             }
         }
@@ -94,7 +92,7 @@ pipeline {
 
     post {
         success {
-            echo 'Build OK - JAR archivé, image buildée et poussée sur Docker Hub.'
+            echo "Build OK - Image poussée sur https://hub.docker.com/r/${DOCKER_REPO}"
         }
         failure {
             echo 'Build en échec - consulter la Console Output.'

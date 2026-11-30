@@ -5,8 +5,8 @@ pipeline {
     agent any
 
     tools {
-        maven 'M3'
-        jdk   'JDK21'
+        maven 'Maven-3.9'
+        jdk   'JDK-21'
     }
 
     triggers {

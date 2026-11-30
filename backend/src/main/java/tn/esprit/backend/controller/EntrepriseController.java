@@ -1,19 +1,20 @@
 package tn.esprit.backend.controller;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.backend.entity.Entreprise;
 import tn.esprit.backend.service.IEntrepriseService;
-
 import java.util.List;
 
 @RestController
 @RequestMapping("/entreprise")
-@RequiredArgsConstructor
 @CrossOrigin(origins = "*")
 public class EntrepriseController {
 
     private final IEntrepriseService entrepriseService;
+
+    public EntrepriseController(IEntrepriseService entrepriseService) {
+        this.entrepriseService = entrepriseService;
+    }
 
     @GetMapping("/all")
     public List<Entreprise> getAll() {

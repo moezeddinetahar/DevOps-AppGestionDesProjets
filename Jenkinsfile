@@ -1,5 +1,5 @@
 // =============================================================================
-//  Pipeline Jenkins - BACKEND (Spring Boot / Maven / Docker)
+//  Pipeline Jenkins - BACKEND (Spring Boot / Maven / SonarQube / Docker)
 // =============================================================================
 pipeline {
     agent any
@@ -20,9 +20,10 @@ pipeline {
     }
 
     environment {
-        BACKEND_DIR    = 'backend'
-        DOCKER_REPO    = 'moezta/gestion-projets-backend'
-        DOCKER_CRED_ID = 'dockerhub-credentials'
+        BACKEND_DIR       = 'backend'
+        DOCKER_REPO       = 'moezta/gestion-projets-backend'
+        DOCKER_CRED_ID    = 'dockerhub-credentials'
+        SONAR_PROJECT_KEY = 'gestion-projets-back'
     }
 
     stages {
@@ -43,6 +44,25 @@ pipeline {
                 always {
                     junit testResults: "${BACKEND_DIR}/target/surefire-reports/*.xml",
                           allowEmptyResults: true
+                }
+            }
+        }
+
+        stage('SonarQube') {
+            steps {
+                dir("${BACKEND_DIR}") {
+                    // 'SonarQube' = nom du serveur dans Manage Jenkins > System
+                    withSonarQubeEnv('SonarQube') {
+                        sh 'mvn -B compile sonar:sonar -Dsonar.projectKey=$SONAR_PROJECT_KEY -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_AUTH_TOKEN'
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
@@ -92,7 +112,7 @@ pipeline {
 
     post {
         success {
-            echo "Build OK - Image poussée sur https://hub.docker.com/r/${DOCKER_REPO}"
+            echo "Build OK - Analyse Sonar validée - Image poussée sur https://hub.docker.com/r/${DOCKER_REPO}"
         }
         failure {
             echo 'Build en échec - consulter la Console Output.'
